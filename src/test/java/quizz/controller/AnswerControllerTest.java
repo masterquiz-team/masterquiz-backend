@@ -52,7 +52,7 @@ public class AnswerControllerTest {
     private CustomUserDetailsService customUserDetailsService;
 
     @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
+    @WithMockUser(username = USERNAME, roles = "ADMIN")
     void createAnswer_ValidRequestDto_ReturnsCreated() throws Exception {
         //given
         AnswerRequestDto answerRequestDto = createRequest();
@@ -86,7 +86,7 @@ public class AnswerControllerTest {
     }
 
     @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
+    @WithMockUser(username = USERNAME, roles = "ADMIN")
     void createAnswer_InvalidRequest_ReturnsBadRequest() throws Exception {
         //given
         AnswerRequestDto answerRequestDto = new AnswerRequestDto();
@@ -139,7 +139,7 @@ public class AnswerControllerTest {
     }
 
     @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
+    @WithMockUser(username = USERNAME, roles = "ADMIN")
     void getAnswersByQuestionId_ValidId_ReturnsOk() throws Exception {
         //given
         AnswerDto answerDto = createAnswerDto();
@@ -155,7 +155,7 @@ public class AnswerControllerTest {
     }
 
     @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
+    @WithMockUser(username = USERNAME, roles = "ADMIN")
     void getAnswersByQuestionId_EmptyList_ReturnsOk() throws Exception {
         //given
         when(answerService.getAnswersByQuestionId(ID)).thenReturn(List.of());
@@ -169,7 +169,7 @@ public class AnswerControllerTest {
     }
 
     @Test
-    @WithMockUser(username = USERNAME, roles = "InvalidUser")
+    @WithMockUser(username = USERNAME, roles = "USER")
     void getAnswersByQuestionId_InvalidRole_ReturnsForbidden() throws Exception {
         //when & then
         mockMvc.perform(get("/answers/question/{questionId}", ID)
@@ -219,7 +219,7 @@ public class AnswerControllerTest {
     }
 
     @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
+    @WithMockUser(username = USERNAME, roles = "ADMIN")
     void updateAnswer_ValidDto_ReturnsOk() throws Exception {
         //given
         UpdateAnswerDto updateAnswerDto = createUpdateAnswerDto();
@@ -241,7 +241,7 @@ public class AnswerControllerTest {
     }
 
     @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
+    @WithMockUser(username = USERNAME, roles = "ADMIN")
     void updateAnswer_EmptyDto_ReturnsOk() throws Exception {
         //given
         UpdateAnswerDto updateAnswerDto = new UpdateAnswerDto();
@@ -268,7 +268,7 @@ public class AnswerControllerTest {
     }
 
     @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
+    @WithMockUser(username = USERNAME, roles = "ADMIN")
     void deleteAnswer_ValidId_ReturnsNoContent() throws Exception {
         //when & then
         mockMvc.perform(delete("/answers/{id}", ID)

@@ -31,21 +31,21 @@ public class QuizController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create quiz", description = "Endpoint to create quiz")
     public QuizDto createQuiz(@Valid @RequestBody QuizRequestDto quizRequestDto) {
         return quizService.createQuiz(quizRequestDto);
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('USER', 'GUEST')")
+    @PreAuthorize("hasAnyRole('USER', 'GUEST', 'ADMIN')")
     @Operation(summary = "Get quiz", description = "Endpoint to get quiz by id")
     public QuizDto getQuiz(@PathVariable Long id) {
         return quizService.getQuiz(id);
     }
 
     @GetMapping("/category/{categoryId}")
-    @PreAuthorize("hasAnyRole('USER', 'GUEST')")
+    @PreAuthorize("hasAnyRole('USER', 'GUEST', 'ADMIN')")
     @Operation(summary = "Get page of quizzes",
             description = "Endpoint to get page of quiz by category id")
     public Page<QuizDto> getPageOfQuizByCategory(@PathVariable Long categoryId,
@@ -54,14 +54,14 @@ public class QuizController {
     }
 
     @PutMapping
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Update quiz", description = "Endpoint to update quiz")
     public QuizDto updateQuiz(@RequestBody UpdateQuizDto updateQuizDto) {
         return quizService.updateQuiz(updateQuizDto);
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete quiz", description = "Endpoint to delete quiz by id")
     public void deleteQuiz(@PathVariable Long id) {

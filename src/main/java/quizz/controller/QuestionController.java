@@ -31,7 +31,7 @@ public class QuestionController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create new question", description = "Endpoint to create a question")
     QuestionDto createQuestion(@Valid @RequestBody QuestionRequestDto questionRequestDto) {
         return questionService.createQuestion(questionRequestDto);
@@ -52,14 +52,14 @@ public class QuestionController {
     }
 
     @PutMapping
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Update a question", description = "Endpoint to update question")
     QuestionDto updateAQuestion(@RequestBody UpdateQuestionDto updateQuestionDto) {
         return questionService.updateQuestion(updateQuestionDto);
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete a question", description = "Endpoint to delete question")
     void deleteQuestion(@PathVariable Long id) {

@@ -31,7 +31,7 @@ public class AnswerController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create an answer", description = "Endpoint to create an answer")
     AnswerDto createAnswer(@RequestBody @Valid AnswerRequestDto answerRequestDto) {
         return answerService.createAnswer(answerRequestDto);
@@ -45,7 +45,7 @@ public class AnswerController {
     }
 
     @GetMapping("/question/{questionId}")
-    @PreAuthorize("hasAnyRole('USER', 'GUEST')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get list of answers",
             description = "Endpoint to get list of answers by question id")
     List<AnswerDto> getAnswersByQuestionId(@PathVariable Long questionId) {
@@ -62,7 +62,7 @@ public class AnswerController {
     }
 
     @PutMapping
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Update answer", description = "Endpoint to update answer")
     AnswerDto updateAnswer(@RequestBody UpdateAnswerDto answerDto) {
         return answerService.updateAnswer(answerDto);
@@ -71,7 +71,7 @@ public class AnswerController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete answer", description = "Endpoint to delete answer")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     void deleteAnswer(@PathVariable Long id) {
         answerService.deleteAnswer(id);
     }
