@@ -21,6 +21,7 @@ import quizz.model.Avatar;
 import quizz.model.GuestUser;
 import quizz.model.Role;
 import quizz.repository.GuestUserRepository;
+import quizz.security.PlayerType;
 
 @ExtendWith(MockitoExtension.class)
 public class GuestUserServiceImplTest {
@@ -56,7 +57,7 @@ public class GuestUserServiceImplTest {
         when(guestUserRepository.existsByNickname(NICKNAME)).thenReturn(false);
         when(guestUserRepository.save(any(GuestUser.class))).thenReturn(guestUser);
         when(guestUserMapper.toDto(guestUser)).thenReturn(guestUserDto);
-        when(jwtUtil.createToken(guestUser)).thenReturn(token);
+        when(jwtUtil.createToken(guestUser, ID, PlayerType.GUEST)).thenReturn(token);
 
         //when
         GuestLoginResponseDto actual = guestUserService.createGuestUser();
@@ -82,7 +83,7 @@ public class GuestUserServiceImplTest {
         when(guestUserRepository.existsByNickname("guest_5678")).thenReturn(false);
         when(guestUserRepository.save(any(GuestUser.class))).thenReturn(guestUser);
         when(guestUserMapper.toDto(guestUser)).thenReturn(guestUserDto);
-        when(jwtUtil.createToken(guestUser)).thenReturn(token);
+        when(jwtUtil.createToken(guestUser, ID, PlayerType.GUEST)).thenReturn(token);
 
         //when
         GuestLoginResponseDto actual = guestUserService.createGuestUser();
@@ -105,6 +106,7 @@ public class GuestUserServiceImplTest {
 
     private GuestUser createGuestUser() {
         GuestUser guestUser = new GuestUser();
+        guestUser.setId(ID);
         guestUser.setAvatar(Avatar.AVATAR_1);
         guestUser.setRole(Role.GUEST);
         guestUser.setNickname(NICKNAME);

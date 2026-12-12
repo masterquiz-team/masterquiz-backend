@@ -11,12 +11,15 @@ import quizz.dto.leaderboard.MyStatsDto;
 import quizz.dto.leaderboard.TotalScoreByCategoryDto;
 import quizz.dto.leaderboard.TotalScoreStatsDto;
 import quizz.exception.EntityNotFoundException;
+import quizz.exception.UnauthorizedAccessException;
 import quizz.mapper.TotalScoreByCategoryMapper;
 import quizz.mapper.TotalScoreMapper;
 import quizz.model.GamesByCategoryResult;
 import quizz.model.User;
 import quizz.repository.GamesByCategoryResultRepository;
 import quizz.repository.UserRepository;
+import quizz.security.PlayerIdentity;
+import quizz.security.PlayerType;
 import quizz.service.interfaces.LeaderboardService;
 
 @Service
@@ -28,8 +31,8 @@ public class LeaderboardServiceImpl implements LeaderboardService {
     private final TotalScoreByCategoryMapper totalScoreByCategoryMapper;
 
     @Override
-    public MyStatsDto showMyStats(Long id, String name) {
-        User watcher = findByEmail(name);
+    public MyStatsDto showMyStats(Long id, PlayerIdentity identity) {
+        User watcher = findUser(identity);
 
         int rank = 0;
         List<GamesByCategoryResult> result;
@@ -37,7 +40,7 @@ public class LeaderboardServiceImpl implements LeaderboardService {
 
         User userById;
 
-        if (id == null) {
+        if (id == null || id.equals(watcher.getId())) {
             userById = watcher;
         } else {
             userById = userRepository.findById(id).orElseThrow(
@@ -57,8 +60,10 @@ public class LeaderboardServiceImpl implements LeaderboardService {
     }
 
     @Override
-    public Page<TotalScoreStatsDto> showPageOfStats(String email, Pageable pageable) {
-        User user = findByEmail(email);
+    public Page<TotalScoreStatsDto> showPageOfStats(
+            PlayerIdentity identity,
+            Pageable pageable) {
+        Long currentUserId = getUserId(identity);
         Page<User> users = userRepository.findAllByScore(pageable);
 
         Page<TotalScoreStatsDto> page = users.map(totalScoreMapper::toDto);
@@ -66,7 +71,7 @@ public class LeaderboardServiceImpl implements LeaderboardService {
         for (int i = 0; i < page.getContent().size(); i++) {
             TotalScoreStatsDto t = page.getContent().get(i);
 
-            t.setFlag(t.getUserId().equals(user.getId()));
+            t.setFlag(t.getUserId().equals(currentUserId));
 
             int rank = (int) page.getPageable().getOffset() + i + 1;
             t.setRank(rank);
@@ -77,10 +82,10 @@ public class LeaderboardServiceImpl implements LeaderboardService {
     @Override
     public Page<TotalScoreByCategoryDto> showStatsOfCategory(
             Long categoryId,
-            String email,
+            PlayerIdentity identity,
             Pageable pageable) {
 
-        User user = findByEmail(email);
+        Long currentUserId = getUserId(identity);
 
         Page<GamesByCategoryResult> byCategoryId = gamesByCategoryResultRepository
                 .findAllByCategoryId(categoryId, pageable);
@@ -89,7 +94,7 @@ public class LeaderboardServiceImpl implements LeaderboardService {
 
         for (int i = 0; i < totalScore.getContent().size(); i++) {
             TotalScoreByCategoryDto g = totalScore.getContent().get(i);
-            g.setFlag(g.getUserId().equals(user.getId()));
+            g.setFlag(g.getUserId().equals(currentUserId));
             int rank = (int) totalScore.getPageable().getOffset() + i + 1;
             g.setRank(rank);
         }
@@ -119,9 +124,17 @@ public class LeaderboardServiceImpl implements LeaderboardService {
         return myStatsDto;
     }
 
-    private User findByEmail(String email) {
-        return userRepository.findByEmail(email).orElseThrow(
-                () -> new EntityNotFoundException("User with email: " + email + " doesn't exist"));
+    private User findUser(PlayerIdentity identity) {
+        return userRepository.findById(getUserId(identity)).orElseThrow(
+                () -> new EntityNotFoundException(
+                        "User with id: " + identity.id() + " doesn't exist"));
+    }
+
+    private Long getUserId(PlayerIdentity identity) {
+        if (identity == null || identity.id() == null || identity.type() != PlayerType.USER) {
+            throw new UnauthorizedAccessException("Invalid user identity");
+        }
+        return identity.id();
     }
 
     private int findRank(List<User> users, User user) {

@@ -10,6 +10,8 @@ import quizz.exception.UnauthorizedAccessException;
 import quizz.mapper.UserMapper;
 import quizz.model.User;
 import quizz.repository.UserRepository;
+import quizz.security.PlayerIdentity;
+import quizz.security.PlayerType;
 import quizz.service.interfaces.UserService;
 
 @Service
@@ -20,16 +22,16 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDto getProfile(String username) {
-        User user = findUser(username);
+    public UserDto getProfile(PlayerIdentity identity) {
+        User user = findUser(identity);
         return userMapper.toDto(user);
     }
 
     @Override
     @Transactional
-    public UserDto updateProfile(String username, UserUpdateDto userUpdateDto) {
-        User user = findUser(userUpdateDto.getEmail());
-        if (!username.equals(userUpdateDto.getEmail())) {
+    public UserDto updateProfile(PlayerIdentity identity, UserUpdateDto userUpdateDto) {
+        User user = findUser(identity);
+        if (!user.getEmail().equals(userUpdateDto.getEmail())) {
             throw new UnauthorizedAccessException("You have no permission");
         }
         userMapper.update(userUpdateDto, user);
@@ -38,14 +40,18 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void deleteProfile(String username) {
-        User user = findUser(username);
+    public void deleteProfile(PlayerIdentity identity) {
+        User user = findUser(identity);
         userRepository.delete(user);
     }
 
-    private User findUser(String username) {
-        return userRepository.findByEmail(username).orElseThrow(
-                () -> new EntityNotFoundException("User with email: "
-                        + username + " doesn't exist"));
+    private User findUser(PlayerIdentity identity) {
+        if (identity == null || identity.id() == null || identity.type() != PlayerType.USER) {
+            throw new UnauthorizedAccessException("Invalid user identity");
+        }
+
+        return userRepository.findById(identity.id()).orElseThrow(
+                () -> new EntityNotFoundException("User with id: "
+                        + identity.id() + " doesn't exist"));
     }
 }

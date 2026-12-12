@@ -8,7 +8,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import quizz.dto.answerattempt.AnswerAttemptDto;
 import quizz.dto.answerattempt.AnswerAttemptRequestDto;
+import quizz.security.PlayerPrincipal;
 import quizz.service.interfaces.AnswerAttemptService;
 
 @RestController
@@ -33,10 +33,10 @@ public class AnswerAttemptController {
     @PreAuthorize("hasAnyRole('USER', 'GUEST')")
     public AnswerAttemptDto createAnswerAttempt(
             @Valid @RequestBody AnswerAttemptRequestDto answerAttemptRequestDto,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal PlayerPrincipal playerPrincipal) {
 
         return answerAttemptService.createAnswerAttempt(answerAttemptRequestDto,
-                userDetails.getUsername());
+                playerPrincipal.identity());
     }
 
     @GetMapping("/{quizAttemptId}")
@@ -44,8 +44,9 @@ public class AnswerAttemptController {
             description = "Endpoint to get list of answer attempts")
     @PreAuthorize("hasAnyRole('USER', 'GUEST')")
     public List<AnswerAttemptDto> getListOfAnswerAttempts(
-            @PathVariable Long quizAttemptId, @AuthenticationPrincipal UserDetails userDetails) {
+            @PathVariable Long quizAttemptId,
+            @AuthenticationPrincipal PlayerPrincipal playerPrincipal) {
         return answerAttemptService.getAnswerAttemptsByQuizAttemptId(quizAttemptId,
-                userDetails.getUsername());
+                playerPrincipal.identity());
     }
 }

@@ -25,11 +25,14 @@ import quizz.model.Level;
 import quizz.model.Role;
 import quizz.model.User;
 import quizz.repository.UserRepository;
+import quizz.security.PlayerIdentity;
+import quizz.security.PlayerType;
 
 @ExtendWith(MockitoExtension.class)
 public class UserServiceImplTest {
     private static final Long ID = 1L;
     private static final String USERNAME = "email@email.com";
+    private static final PlayerIdentity USER_IDENTITY = new PlayerIdentity(ID, PlayerType.USER);
 
     @Mock
     private UserRepository userRepository;
@@ -41,29 +44,29 @@ public class UserServiceImplTest {
     private UserServiceImpl userService;
 
     @Test
-    void getProfile_ValidUsername_ReturnsUserDto() {
+    void getProfile_ValidIdentity_ReturnsUserDto() {
         //given
         Optional<User> user = createUser();
         UserDto expected = createUserDto();
 
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
+        when(userRepository.findById(ID)).thenReturn(user);
         when(userMapper.toDto(user.get())).thenReturn(expected);
 
         //when
-        UserDto actual = userService.getProfile(USERNAME);
+        UserDto actual = userService.getProfile(USER_IDENTITY);
 
         //then
         Assertions.assertEquals(expected, actual);
     }
 
     @Test
-    void getProfile_InvalidUsername_Throws404() {
+    void getProfile_InvalidIdentity_Throws404() {
         //given
-        when(userRepository.findByEmail(USERNAME)).thenReturn(Optional.empty());
+        when(userRepository.findById(ID)).thenReturn(Optional.empty());
 
         //when & then
         Assertions.assertThrows(EntityNotFoundException.class,
-                () -> userService.getProfile(USERNAME));
+                () -> userService.getProfile(USER_IDENTITY));
     }
 
     @Test
@@ -75,12 +78,12 @@ public class UserServiceImplTest {
         UserDto expected = createUserDto();
         expected.setNickname("Test123");
 
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
+        when(userRepository.findById(ID)).thenReturn(user);
         doNothing().when(userMapper).update(userUpdateDto, unwrappedUser);
         when(userMapper.toDto(unwrappedUser)).thenReturn(expected);
 
         //when
-        UserDto actual = userService.updateProfile(USERNAME, userUpdateDto);
+        UserDto actual = userService.updateProfile(USER_IDENTITY, userUpdateDto);
 
         //then
         Assertions.assertEquals(expected.getNickname(), actual.getNickname());
@@ -94,11 +97,11 @@ public class UserServiceImplTest {
         Optional<User> user = createUser();
 
 
-        when(userRepository.findByEmail(userUpdateDto.getEmail())).thenReturn(user);
+        when(userRepository.findById(ID)).thenReturn(user);
 
         //when & then
         Assertions.assertThrows(UnauthorizedAccessException.class,
-                () -> userService.updateProfile(USERNAME, userUpdateDto));
+                () -> userService.updateProfile(USER_IDENTITY, userUpdateDto));
     }
 
     @Test
@@ -106,10 +109,10 @@ public class UserServiceImplTest {
         //given
         Optional<User> user = createUser();
 
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
+        when(userRepository.findById(ID)).thenReturn(user);
 
         //when
-        userService.deleteProfile(USERNAME);
+        userService.deleteProfile(USER_IDENTITY);
 
         //then
         verify(userRepository).delete(user.get());
@@ -118,11 +121,11 @@ public class UserServiceImplTest {
     @Test
     void deleteProfile_InvalidUsername_Throws404() {
         //given
-        when(userRepository.findByEmail(USERNAME)).thenReturn(Optional.empty());
+        when(userRepository.findById(ID)).thenReturn(Optional.empty());
 
         //when & then
         Assertions.assertThrows(EntityNotFoundException.class,
-                () -> userService.deleteProfile(USERNAME));
+                () -> userService.deleteProfile(USER_IDENTITY));
     }
 
     private UserUpdateDto createUserUpdateDto() {

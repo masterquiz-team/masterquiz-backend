@@ -26,6 +26,8 @@ import quizz.dto.answer.AnswerDtoWithoutCorrectFieldDto;
 import quizz.dto.answer.AnswerRequestDto;
 import quizz.dto.answer.UpdateAnswerDto;
 import quizz.exception.EntityNotFoundException;
+import quizz.repository.GuestUserRepository;
+import quizz.repository.UserRepository;
 import quizz.service.CustomUserDetailsService;
 import quizz.service.interfaces.AnswerService;
 import tools.jackson.databind.ObjectMapper;
@@ -50,6 +52,12 @@ public class AnswerControllerTest {
 
     @MockitoBean
     private CustomUserDetailsService customUserDetailsService;
+
+    @MockitoBean
+    private UserRepository userRepository;
+
+    @MockitoBean
+    private GuestUserRepository guestUserRepository;
 
     @Test
     @WithMockUser(username = USERNAME, roles = "ADMIN")

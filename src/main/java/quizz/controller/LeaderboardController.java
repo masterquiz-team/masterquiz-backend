@@ -7,7 +7,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import quizz.dto.leaderboard.MyStatsDto;
 import quizz.dto.leaderboard.TotalScoreByCategoryDto;
 import quizz.dto.leaderboard.TotalScoreStatsDto;
+import quizz.security.PlayerPrincipal;
 import quizz.service.interfaces.LeaderboardService;
 
 @RestController
@@ -30,17 +30,17 @@ public class LeaderboardController {
     @Operation(summary = "Get my stats", description = "Get my stats")
     public MyStatsDto getMyStats(
             @RequestParam(required = false) Long id,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        return leaderboardService.showMyStats(id, userDetails.getUsername());
+            @AuthenticationPrincipal PlayerPrincipal playerPrincipal) {
+        return leaderboardService.showMyStats(id, playerPrincipal.identity());
     }
 
     @GetMapping
     @PreAuthorize("hasRole('USER')")
     @Operation(summary = "Show page of stats", description = "Show page of stats by total score")
     public Page<TotalScoreStatsDto> getPageOfTotalScoreStats(
-            @AuthenticationPrincipal UserDetails userDetails,
+            @AuthenticationPrincipal PlayerPrincipal playerPrincipal,
             Pageable pageable) {
-        return leaderboardService.showPageOfStats(userDetails.getUsername(), pageable);
+        return leaderboardService.showPageOfStats(playerPrincipal.identity(), pageable);
     }
 
     @GetMapping("/{categoryId}")
@@ -48,9 +48,9 @@ public class LeaderboardController {
     @Operation(summary = "Show page of stats", description = "Show page of stats by category score")
     public Page<TotalScoreByCategoryDto> getPageOfTotalCategoryScoreStats(
             @PathVariable Long categoryId,
-            @AuthenticationPrincipal UserDetails userDetails,
+            @AuthenticationPrincipal PlayerPrincipal playerPrincipal,
             Pageable pageable) {
         return leaderboardService.showStatsOfCategory(
-                categoryId, userDetails.getUsername(), pageable);
+                categoryId, playerPrincipal.identity(), pageable);
     }
 }

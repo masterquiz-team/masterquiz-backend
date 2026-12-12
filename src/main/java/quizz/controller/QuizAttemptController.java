@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import quizz.dto.quizattempt.QuizAttemptDto;
 import quizz.dto.quizattempt.QuizAttemptRandomRequestDto;
+import quizz.security.PlayerPrincipal;
 import quizz.service.interfaces.QuizAttemptService;
 
 @RestController
@@ -33,9 +33,9 @@ public class QuizAttemptController {
     @PreAuthorize("hasAnyRole('USER', 'GUEST')")
     public QuizAttemptDto createQuizAttempt(
             @PathVariable Long quizId,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal PlayerPrincipal playerPrincipal) {
         return quizAttemptService.createQuizAttempt(quizId,
-                userDetails.getUsername());
+                playerPrincipal.identity());
     }
 
     @PostMapping("/random-quiz")
@@ -44,9 +44,9 @@ public class QuizAttemptController {
     @PreAuthorize("hasAnyRole('USER', 'GUEST')")
     public QuizAttemptDto createQuizAttemptWithRandomQuestions(
             @Valid @RequestBody QuizAttemptRandomRequestDto quizAttemptRandomRequestDto,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal PlayerPrincipal playerPrincipal) {
         return quizAttemptService.createQuizAttemptWithRandomQuestions(quizAttemptRandomRequestDto,
-                userDetails.getUsername());
+                playerPrincipal.identity());
     }
 
     @GetMapping("/{id}")
@@ -54,8 +54,8 @@ public class QuizAttemptController {
     @PreAuthorize("hasAnyRole('USER', 'GUEST')")
     public QuizAttemptDto getQuizAttempt(
             @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        return quizAttemptService.getQuizAttempt(id, userDetails.getUsername());
+            @AuthenticationPrincipal PlayerPrincipal playerPrincipal) {
+        return quizAttemptService.getQuizAttempt(id, playerPrincipal.identity());
     }
 
     @PutMapping("/{id}/finish")
@@ -64,7 +64,7 @@ public class QuizAttemptController {
     @PreAuthorize("hasAnyRole('USER', 'GUEST')")
     public QuizAttemptDto finishQuizAttempt(
             @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        return quizAttemptService.finishQuizAttempt(id, userDetails.getUsername());
+            @AuthenticationPrincipal PlayerPrincipal playerPrincipal) {
+        return quizAttemptService.finishQuizAttempt(id, playerPrincipal.identity());
     }
 }

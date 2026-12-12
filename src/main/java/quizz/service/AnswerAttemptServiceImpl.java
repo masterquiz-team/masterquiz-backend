@@ -2,7 +2,6 @@ package quizz.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,47 +10,39 @@ import quizz.dto.answerattempt.AnswerAttemptRequestDto;
 import quizz.exception.EntityNotFoundException;
 import quizz.exception.InvalidQuizAttemptStateException;
 import quizz.exception.QuestionAlreadyAnsweredException;
-import quizz.exception.UnauthorizedAccessException;
 import quizz.mapper.AnswerAttemptMapper;
 import quizz.model.Answer;
 import quizz.model.AnswerAttempt;
-import quizz.model.GuestUser;
 import quizz.model.Question;
 import quizz.model.QuizAttempt;
 import quizz.model.Status;
-import quizz.model.User;
 import quizz.repository.AnswerAttemptRepository;
 import quizz.repository.AnswerRepository;
-import quizz.repository.GuestUserRepository;
 import quizz.repository.QuizAttemptRepository;
-import quizz.repository.UserRepository;
+import quizz.security.PlayerIdentity;
 import quizz.service.interfaces.AnswerAttemptService;
 
 @Service
 @RequiredArgsConstructor
 public class AnswerAttemptServiceImpl implements AnswerAttemptService {
     private final AnswerAttemptRepository answerAttemptRepository;
-    private final UserRepository userRepository;
     private final QuizAttemptRepository quizAttemptRepository;
     private final AnswerRepository answerRepository;
     private final AnswerAttemptMapper answerAttemptMapper;
-    private final GuestUserRepository guestUserRepository;
+    private final QuizAttemptOwnershipChecker quizAttemptOwnershipChecker;
 
     @Override
     @Transactional
     public AnswerAttemptDto createAnswerAttempt(
             AnswerAttemptRequestDto answerAttemptRequestDto,
-            String username) {
-
-        Optional<User> user = userRepository.findByEmail(username);
-        Optional<GuestUser> guestUser = guestUserRepository.findByNickname(username);
+            PlayerIdentity identity) {
 
         QuizAttempt quizAttempt = quizAttemptRepository
                 .findById(answerAttemptRequestDto.getQuizAttemptId()).orElseThrow(
                         () -> new EntityNotFoundException("Quiz attempt with id: "
                                 + answerAttemptRequestDto.getQuizAttemptId() + " doesn't exist"));
 
-        checkPermission(user, guestUser, quizAttempt);
+        quizAttemptOwnershipChecker.checkOwnership(quizAttempt, identity);
 
         if (!quizAttempt.getStatus().equals(Status.IN_PROGRESS)) {
             throw new InvalidQuizAttemptStateException("Quiz attempt has to be in progress");
@@ -101,15 +92,14 @@ public class AnswerAttemptServiceImpl implements AnswerAttemptService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<AnswerAttemptDto> getAnswerAttemptsByQuizAttemptId(Long id, String username) {
+    public List<AnswerAttemptDto> getAnswerAttemptsByQuizAttemptId(
+            Long id,
+            PlayerIdentity identity) {
         QuizAttempt quizAttempt = quizAttemptRepository.findById(id).orElseThrow(
                 () -> new EntityNotFoundException(
                         "Quiz attempt with id: " + id + " doesn't exist"));
 
-        Optional<User> user = userRepository.findByEmail(username);
-        Optional<GuestUser> guestUser = guestUserRepository.findByNickname(username);
-
-        checkPermission(user, guestUser, quizAttempt);
+        quizAttemptOwnershipChecker.checkOwnership(quizAttempt, identity);
 
         List<AnswerAttempt> answerAttempts = answerAttemptRepository
                 .findByQuizAttemptId(quizAttempt.getId());
@@ -119,27 +109,4 @@ public class AnswerAttemptServiceImpl implements AnswerAttemptService {
                 .toList();
     }
 
-    private void checkPermission(
-            Optional<User> user,
-            Optional<GuestUser> guestUser,
-            QuizAttempt quizAttempt) {
-
-        if (user.isPresent() == guestUser.isPresent()) {
-            throw new UnauthorizedAccessException("Invalid user identity");
-        }
-        if (user.isPresent()) {
-            User unwrappedUser = user.get();
-
-            if (quizAttempt.getUser() == null
-                    || !unwrappedUser.getId().equals(quizAttempt.getUser().getId())) {
-                throw new UnauthorizedAccessException("You have no permission");
-            }
-        } else {
-            GuestUser unwrappedGuestUser = guestUser.get();
-            if (quizAttempt.getGuestUser() == null
-                    || !unwrappedGuestUser.getId().equals(quizAttempt.getGuestUser().getId())) {
-                throw new UnauthorizedAccessException("You have no permission");
-            }
-        }
-    }
 }

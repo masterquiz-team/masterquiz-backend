@@ -2,15 +2,16 @@ package quizz.service.interfaces;
 
 import quizz.dto.quizattempt.QuizAttemptDto;
 import quizz.dto.quizattempt.QuizAttemptRandomRequestDto;
+import quizz.security.PlayerIdentity;
 
 public interface QuizAttemptService {
-    QuizAttemptDto createQuizAttempt(Long quizId, String email);
+    QuizAttemptDto createQuizAttempt(Long quizId, PlayerIdentity identity);
 
     QuizAttemptDto createQuizAttemptWithRandomQuestions(
             QuizAttemptRandomRequestDto quizAttemptRandomRequestDto,
-            String email);
+            PlayerIdentity identity);
 
-    QuizAttemptDto getQuizAttempt(Long id, String email);
+    QuizAttemptDto getQuizAttempt(Long id, PlayerIdentity identity);
 
-    QuizAttemptDto finishQuizAttempt(Long id, String email);
+    QuizAttemptDto finishQuizAttempt(Long id, PlayerIdentity identity);
 }

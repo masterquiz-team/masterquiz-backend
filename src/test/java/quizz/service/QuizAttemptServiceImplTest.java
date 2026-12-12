@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import quizz.dto.quizattempt.QuizAttemptDto;
 import quizz.dto.quizattempt.QuizAttemptRandomRequestDto;
@@ -43,6 +44,8 @@ import quizz.repository.QuestionRepository;
 import quizz.repository.QuizAttemptRepository;
 import quizz.repository.QuizRepository;
 import quizz.repository.UserRepository;
+import quizz.security.PlayerIdentity;
+import quizz.security.PlayerType;
 import quizz.service.interfaces.AchievementEvaluator;
 
 @ExtendWith(MockitoExtension.class)
@@ -71,6 +74,9 @@ public class QuizAttemptServiceImplTest {
     private AchievementEvaluator achievementEvaluator;
     @Mock
     private AnswerAttemptRepository answerAttemptRepository;
+    @Spy
+    private QuizAttemptOwnershipChecker quizAttemptOwnershipChecker =
+            new QuizAttemptOwnershipChecker();
     @InjectMocks
     private QuizAttemptServiceImpl quizAttemptService;
 
@@ -85,13 +91,13 @@ public class QuizAttemptServiceImplTest {
         QuizAttemptDto expected = createQuizAttemptDtoForUser(user.get(), quiz);
 
         when(quizRepository.findById(ID)).thenReturn(Optional.of(quiz));
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
+        when(userRepository.findById(ID)).thenReturn(user);
         when(quizAttemptRepository.save(any(QuizAttempt.class))).thenReturn(quizAttempt.get());
         when(quizAttemptMapper.toDto(quizAttempt.get())).thenReturn(expected);
 
         //when
-        QuizAttemptDto actual = quizAttemptService.createQuizAttempt(ID, USERNAME);
+        QuizAttemptDto actual = quizAttemptService
+                .createQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER));
 
         //then
         Assertions.assertEquals(expected, actual);
@@ -110,13 +116,13 @@ public class QuizAttemptServiceImplTest {
         QuizAttemptDto expected = createQuizAttemptDtoForGuestUser(guestUser.get(), quiz);
 
         when(quizRepository.findById(ID)).thenReturn(Optional.of(quiz));
-        when(userRepository.findByEmail(USERNAME)).thenReturn(Optional.empty());
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(guestUser);
+        when(guestUserRepository.findById(ID)).thenReturn(guestUser);
         when(quizAttemptRepository.save(any(QuizAttempt.class))).thenReturn(unwrappedQuizAttempt);
         when(quizAttemptMapper.toDto(unwrappedQuizAttempt)).thenReturn(expected);
 
         //when
-        QuizAttemptDto actual = quizAttemptService.createQuizAttempt(ID, USERNAME);
+        QuizAttemptDto actual = quizAttemptService
+                .createQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.GUEST));
 
         //then
         Assertions.assertEquals(expected, actual);
@@ -129,25 +135,8 @@ public class QuizAttemptServiceImplTest {
 
         //when & then
         Assertions.assertThrows(EntityNotFoundException.class,
-                () -> quizAttemptService.createQuizAttempt(ID, USERNAME));
-    }
-
-    @Test
-    void createQuizAttempt_UserAndGuestUserPresent_Throws404() {
-        //given
-        Category category = createCategory();
-        Question question = createQuestion(category);
-        Quiz quiz = createQuiz(category, List.of(question));
-        Optional<User> user = createUser();
-        Optional<GuestUser> guestUser = createGuestUser();
-
-        when(quizRepository.findById(ID)).thenReturn(Optional.of(quiz));
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(guestUser);
-
-        //when & then
-        Assertions.assertThrows(EntityNotFoundException.class,
-                () -> quizAttemptService.createQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .createQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER)));
     }
 
     @Test
@@ -158,12 +147,11 @@ public class QuizAttemptServiceImplTest {
         Quiz quiz = createQuiz(category, List.of(question));
 
         when(quizRepository.findById(ID)).thenReturn(Optional.of(quiz));
-        when(userRepository.findByEmail(USERNAME)).thenReturn(Optional.empty());
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
 
         //when & then
         Assertions.assertThrows(EntityNotFoundException.class,
-                () -> quizAttemptService.createQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .createQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER)));
     }
 
     @Test
@@ -198,14 +186,14 @@ public class QuizAttemptServiceImplTest {
         when(questionRepository.findByDifficultyAndCategory(difficulty, category))
                 .thenReturn(questions);
         when(quizRepository.save(any(Quiz.class))).thenReturn(quiz);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
+        when(userRepository.findById(ID)).thenReturn(user);
         when(quizAttemptRepository.save(any(QuizAttempt.class))).thenReturn(unwrappedQuizAttempt);
         when(quizAttemptMapper.toDto(unwrappedQuizAttempt)).thenReturn(expected);
 
         //when
         QuizAttemptDto actual = quizAttemptService
-                .createQuizAttemptWithRandomQuestions(quizAttemptRandomRequestDto, USERNAME);
+                .createQuizAttemptWithRandomQuestions(quizAttemptRandomRequestDto,
+                        new PlayerIdentity(ID, PlayerType.USER));
 
         //then
         Assertions.assertEquals(expected, actual);
@@ -234,14 +222,14 @@ public class QuizAttemptServiceImplTest {
         when(questionRepository.findByDifficultyAndCategory(difficulty, category))
                 .thenReturn(questions);
         when(quizRepository.save(any(Quiz.class))).thenReturn(quiz);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(Optional.empty());
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(guestUser);
+        when(guestUserRepository.findById(ID)).thenReturn(guestUser);
         when(quizAttemptRepository.save(any(QuizAttempt.class))).thenReturn(unwrappedQuizAttempt);
         when(quizAttemptMapper.toDto(unwrappedQuizAttempt)).thenReturn(expected);
 
         //when
         QuizAttemptDto actual = quizAttemptService
-                .createQuizAttemptWithRandomQuestions(quizAttemptRandomRequestDto, USERNAME);
+                .createQuizAttemptWithRandomQuestions(
+                        quizAttemptRandomRequestDto, new PlayerIdentity(ID, PlayerType.GUEST));
 
         //then
         Assertions.assertEquals(expected, actual);
@@ -258,7 +246,7 @@ public class QuizAttemptServiceImplTest {
         //when & then
         Assertions.assertThrows(EntityNotFoundException.class,
                 () -> quizAttemptService.createQuizAttemptWithRandomQuestions(
-                        quizAttemptRandomRequestDto, USERNAME));
+                        quizAttemptRandomRequestDto, new PlayerIdentity(ID, PlayerType.USER)));
     }
 
     @Test
@@ -274,39 +262,11 @@ public class QuizAttemptServiceImplTest {
         //when & then
         Assertions.assertThrows(EntityNotFoundException.class,
                 () -> quizAttemptService.createQuizAttemptWithRandomQuestions(
-                        quizAttemptRandomRequestDto, USERNAME));
+                        quizAttemptRandomRequestDto, new PlayerIdentity(ID, PlayerType.USER)));
     }
 
     @Test
-    void createQuizAttemptWithRandomQuestions_UserAndGuestUserPresent_Throws404() {
-        //given
-        QuizAttemptRandomRequestDto quizAttemptRandomRequestDto
-                = createQuizAttemptRandomRequestDto();
-
-        Category category = createCategory();
-        Difficulty difficulty = Difficulty.EASY;
-        Question question = createQuestion(category);
-        List<Question> questions = List.of(question);
-        Quiz quiz = createQuiz(category, questions);
-        Optional<GuestUser> guestUser = createGuestUser();
-        Optional<User> user = createUser();
-
-        when(categoryRepository.findByName(quizAttemptRandomRequestDto.getCategory()))
-                .thenReturn(Optional.of(category));
-        when(questionRepository.findByDifficultyAndCategory(difficulty, category))
-                .thenReturn(questions);
-        when(quizRepository.save(any(Quiz.class))).thenReturn(quiz);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(guestUser);
-
-        //when & then
-        Assertions.assertThrows(EntityNotFoundException.class,
-                () -> quizAttemptService.createQuizAttemptWithRandomQuestions(
-                        quizAttemptRandomRequestDto, USERNAME));
-    }
-
-    @Test
-    void createQuizAttemptWithRandomQuestions_UserAndGuestUserNotPresent_Throws404() {
+    void createQuizAttemptWithRandomQuestions_UserNotFound_Throws404() {
         //given
         QuizAttemptRandomRequestDto quizAttemptRandomRequestDto
                 = createQuizAttemptRandomRequestDto();
@@ -321,14 +281,13 @@ public class QuizAttemptServiceImplTest {
                 .thenReturn(Optional.of(category));
         when(questionRepository.findByDifficultyAndCategory(difficulty, category))
                 .thenReturn(questions);
+        when(userRepository.findById(ID)).thenReturn(Optional.empty());
         when(quizRepository.save(any(Quiz.class))).thenReturn(quiz);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(Optional.empty());
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
 
         //when & then
         Assertions.assertThrows(EntityNotFoundException.class,
                 () -> quizAttemptService.createQuizAttemptWithRandomQuestions(
-                        quizAttemptRandomRequestDto, USERNAME));
+                        quizAttemptRandomRequestDto, new PlayerIdentity(ID, PlayerType.USER)));
     }
 
     @Test
@@ -342,13 +301,12 @@ public class QuizAttemptServiceImplTest {
         Optional<QuizAttempt> quizAttempt = createQuizAttemptForUser(user.get(), quiz);
         QuizAttemptDto expected = createQuizAttemptDtoForUser(user.get(), quiz);
 
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
         when(quizAttemptMapper.toDto(any(QuizAttempt.class))).thenReturn(expected);
 
         //when
-        QuizAttemptDto actual = quizAttemptService.getQuizAttempt(ID, USERNAME);
+        QuizAttemptDto actual = quizAttemptService
+                .getQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER));
 
         //then
         Assertions.assertEquals(expected, actual);
@@ -365,13 +323,12 @@ public class QuizAttemptServiceImplTest {
         Optional<QuizAttempt> quizAttempt = createQuizAttemptForGuest(guestUser.get(), quiz);
         QuizAttemptDto expected = createQuizAttemptDtoForGuestUser(guestUser.get(), quiz);
 
-        when(userRepository.findByEmail(USERNAME)).thenReturn(Optional.empty());
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(guestUser);
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
         when(quizAttemptMapper.toDto(any(QuizAttempt.class))).thenReturn(expected);
 
         //when
-        QuizAttemptDto actual = quizAttemptService.getQuizAttempt(ID, USERNAME);
+        QuizAttemptDto actual = quizAttemptService
+                .getQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.GUEST));
 
         //then
         Assertions.assertEquals(expected, actual);
@@ -380,35 +337,30 @@ public class QuizAttemptServiceImplTest {
     @Test
     void getQuizAttempt_InvalidId_ValidUsername_Throws404() {
         //given
-        Optional<User> user = createUser();
-
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
         when(quizAttemptRepository.findById(ID)).thenReturn(Optional.empty());
 
         //when & then
         Assertions.assertThrows(EntityNotFoundException.class,
-                () -> quizAttemptService.getQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .getQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER)));
     }
 
     @Test
     void getQuizAttempt_ValidIdUserAndGuestUserPresent_Throws403() {
         //given
         Optional<GuestUser> guestUser = createGuestUser();
-        Optional<User> user = createUser();
         Category category = createCategory();
         Question question = createQuestion(category);
         List<Question> listOfQuestions = List.of(question);
         Quiz quiz = createQuiz(category, listOfQuestions);
         Optional<QuizAttempt> quizAttempt = createQuizAttemptForGuest(guestUser.get(), quiz);
 
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(guestUser);
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
 
         //when & then
         Assertions.assertThrows(UnauthorizedAccessException.class,
-                () -> quizAttemptService.getQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .getQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER)));
     }
 
     @Test
@@ -422,13 +374,12 @@ public class QuizAttemptServiceImplTest {
         Optional<QuizAttempt> quizAttempt = createQuizAttemptForUser(user.get(), quiz);
         quizAttempt.get().setUser(null);
 
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
 
         //when & then
         Assertions.assertThrows(UnauthorizedAccessException.class,
-                () -> quizAttemptService.getQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .getQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER)));
     }
 
     @Test
@@ -443,13 +394,12 @@ public class QuizAttemptServiceImplTest {
         Quiz quiz = createQuiz(category, listOfQuestions);
         Optional<QuizAttempt> quizAttempt = createQuizAttemptForUser(user2.get(), quiz);
 
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
 
         //when & then
         Assertions.assertThrows(UnauthorizedAccessException.class,
-                () -> quizAttemptService.getQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .getQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER)));
     }
 
     @Test
@@ -463,13 +413,12 @@ public class QuizAttemptServiceImplTest {
         Optional<QuizAttempt> quizAttempt = createQuizAttemptForGuest(guestUser.get(), quiz);
         quizAttempt.get().setGuestUser(null);
 
-        when(userRepository.findByEmail(USERNAME)).thenReturn(Optional.empty());
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(guestUser);
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
 
         //when & then
         Assertions.assertThrows(UnauthorizedAccessException.class,
-                () -> quizAttemptService.getQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .getQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.GUEST)));
     }
 
     @Test
@@ -484,13 +433,12 @@ public class QuizAttemptServiceImplTest {
         Quiz quiz = createQuiz(category, listOfQuestions);
         Optional<QuizAttempt> quizAttempt = createQuizAttemptForGuest(guestUser2.get(), quiz);
 
-        when(userRepository.findByEmail(USERNAME)).thenReturn(Optional.empty());
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(guestUser);
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
 
         //when & then
         Assertions.assertThrows(UnauthorizedAccessException.class,
-                () -> quizAttemptService.getQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .getQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.GUEST)));
     }
 
     @Test
@@ -507,17 +455,16 @@ public class QuizAttemptServiceImplTest {
         QuizAttemptDto expected = createQuizAttemptDtoForUser(user.get(), quiz);
 
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
         when(answerAttemptRepository.countByQuizAttemptIdAndCorrectAnswerTrue(ID))
                 .thenReturn(CORRECT_ANSWERS);
         when(gamesByCategoryResultRepository.findByCategoryIdAndUserId(
                 category.getId(), user.get().getId())).thenReturn(result);
-        doNothing().when(achievementEvaluator).checkFirstQuizAchievement(USERNAME);
+        doNothing().when(achievementEvaluator).checkFirstQuizAchievement(user.get());
         when(quizAttemptMapper.toDto(quizAttempt.get())).thenReturn(expected);
 
         //when
-        QuizAttemptDto actual = quizAttemptService.finishQuizAttempt(ID, USERNAME);
+        QuizAttemptDto actual = quizAttemptService
+                .finishQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER));
 
         //then
         Assertions.assertEquals(expected, actual);
@@ -541,14 +488,13 @@ public class QuizAttemptServiceImplTest {
         QuizAttemptDto expected = createQuizAttemptDtoForGuestUser(guestUser.get(), quiz);
 
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(Optional.empty());
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(guestUser);
         when(gamesByCategoryResultRepository.findByCategoryIdAndGuestUserId(
                 category.getId(), guestUser.get().getId())).thenReturn(result);
         when(quizAttemptMapper.toDto(any(QuizAttempt.class))).thenReturn(expected);
 
         //when
-        QuizAttemptDto actual = quizAttemptService.finishQuizAttempt(ID, USERNAME);
+        QuizAttemptDto actual = quizAttemptService.finishQuizAttempt(
+                ID, new PlayerIdentity(ID, PlayerType.GUEST));
 
         //then
         Assertions.assertEquals(expected, actual);
@@ -564,7 +510,8 @@ public class QuizAttemptServiceImplTest {
 
         //when & then
         Assertions.assertThrows(EntityNotFoundException.class,
-                () -> quizAttemptService.finishQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .finishQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER)));
     }
 
     @Test
@@ -582,14 +529,14 @@ public class QuizAttemptServiceImplTest {
 
         //when & then
         Assertions.assertThrows(InvalidQuizAttemptStateException.class,
-                () -> quizAttemptService.finishQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .finishQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.GUEST)));
     }
 
     @Test
-    void finishQuizAttempt_BothUserAndGuestUserArePresent_Throws403() {
+    void finishQuizAttempt_UserCannotFinishGuestQuizAttempt_Throws403() {
         //given
         Optional<GuestUser> guestUser = createGuestUser();
-        Optional<User> user = createUser();
         Category category = createCategory();
         Question question = createQuestion(category);
         List<Question> questions = List.of(question);
@@ -597,18 +544,16 @@ public class QuizAttemptServiceImplTest {
         Optional<QuizAttempt> quizAttempt = createQuizAttemptForGuest(guestUser.get(), quiz);
 
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(guestUser);
 
         //when & then
         Assertions.assertThrows(UnauthorizedAccessException.class,
-                () -> quizAttemptService.finishQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .finishQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER)));
     }
 
     @Test
     void finishQuizAttempt_UserIsPresentButIdInQuizAttemptWrong_Throws403() {
         //given
-        Optional<User> user = createUser();
         Optional<User> user2 = createUser();
         user2.get().setId(2L);
         Category category = createCategory();
@@ -618,18 +563,16 @@ public class QuizAttemptServiceImplTest {
         Optional<QuizAttempt> quizAttempt = createQuizAttemptForUser(user2.get(), quiz);
 
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
 
         //when & then
         Assertions.assertThrows(UnauthorizedAccessException.class,
-                () -> quizAttemptService.finishQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .finishQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER)));
     }
 
     @Test
     void finishQuizAttempt_GuestUserIsPresentButIdInQuizAttemptWrong_Throws403() {
         //given
-        Optional<GuestUser> user = createGuestUser();
         Optional<GuestUser> user2 = createGuestUser();
         user2.get().setId(2L);
         Category category = createCategory();
@@ -639,12 +582,11 @@ public class QuizAttemptServiceImplTest {
         Optional<QuizAttempt> quizAttempt = createQuizAttemptForGuest(user2.get(), quiz);
 
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(Optional.empty());
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(user);
 
         //when & then
         Assertions.assertThrows(UnauthorizedAccessException.class,
-                () -> quizAttemptService.finishQuizAttempt(ID, USERNAME));
+                () -> quizAttemptService
+                        .finishQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.GUEST)));
     }
 
     @Test
@@ -666,14 +608,13 @@ public class QuizAttemptServiceImplTest {
         gamesByCategoryResult.get().setUser(user.get());
 
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
         when(gamesByCategoryResultRepository.save(any(GamesByCategoryResult.class)))
                 .thenReturn(gamesByCategoryResult.get());
         when(quizAttemptMapper.toDto(quizAttempt.get())).thenReturn(expected);
 
         //when
-        QuizAttemptDto actual = quizAttemptService.finishQuizAttempt(ID, USERNAME);
+        QuizAttemptDto actual = quizAttemptService
+                .finishQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER));
 
         //then
         Assertions.assertEquals(expected, actual);
@@ -698,14 +639,13 @@ public class QuizAttemptServiceImplTest {
         gamesByCategoryResult.get().setUser(null);
 
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(Optional.empty());
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(user);
         when(gamesByCategoryResultRepository.save(any(GamesByCategoryResult.class)))
                 .thenReturn(gamesByCategoryResult.get());
         when(quizAttemptMapper.toDto(quizAttempt.get())).thenReturn(expected);
 
         //when
-        QuizAttemptDto actual = quizAttemptService.finishQuizAttempt(ID, USERNAME);
+        QuizAttemptDto actual = quizAttemptService
+                .finishQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.GUEST));
 
         //then
         Assertions.assertEquals(expected, actual);
@@ -727,14 +667,13 @@ public class QuizAttemptServiceImplTest {
         QuizAttemptDto expected = createQuizAttemptDtoForUser(user.get(), quiz);
 
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
         when(gamesByCategoryResultRepository.findByCategoryIdAndUserId(
                 category.getId(), user.get().getId())).thenReturn(result);
         when(quizAttemptMapper.toDto(quizAttempt.get())).thenReturn(expected);
 
         //when
-        QuizAttemptDto actual = quizAttemptService.finishQuizAttempt(ID, USERNAME);
+        QuizAttemptDto actual = quizAttemptService
+                .finishQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER));
 
         //then
         Assertions.assertEquals(expected, actual);
@@ -758,14 +697,13 @@ public class QuizAttemptServiceImplTest {
         QuizAttemptDto expected = createQuizAttemptDtoForUser(user.get(), quiz);
 
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
         when(gamesByCategoryResultRepository.findByCategoryIdAndUserId(
                 category.getId(), user.get().getId())).thenReturn(result);
         when(quizAttemptMapper.toDto(quizAttempt.get())).thenReturn(expected);
 
         //when
-        QuizAttemptDto actual = quizAttemptService.finishQuizAttempt(ID, USERNAME);
+        QuizAttemptDto actual = quizAttemptService
+                .finishQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER));
 
         //then
         Assertions.assertEquals(expected, actual);
@@ -789,14 +727,13 @@ public class QuizAttemptServiceImplTest {
         QuizAttemptDto expected = createQuizAttemptDtoForUser(user.get(), quiz);
 
         when(quizAttemptRepository.findById(ID)).thenReturn(quizAttempt);
-        when(userRepository.findByEmail(USERNAME)).thenReturn(user);
-        when(guestUserRepository.findByNickname(USERNAME)).thenReturn(Optional.empty());
         when(gamesByCategoryResultRepository.findByCategoryIdAndUserId(
                 category.getId(), user.get().getId())).thenReturn(result);
         when(quizAttemptMapper.toDto(quizAttempt.get())).thenReturn(expected);
 
         //when
-        QuizAttemptDto actual = quizAttemptService.finishQuizAttempt(ID, USERNAME);
+        QuizAttemptDto actual = quizAttemptService
+                .finishQuizAttempt(ID, new PlayerIdentity(ID, PlayerType.USER));
 
         //then
         Assertions.assertEquals(expected, actual);

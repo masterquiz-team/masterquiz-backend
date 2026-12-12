@@ -23,6 +23,7 @@ import quizz.model.Avatar;
 import quizz.model.Level;
 import quizz.model.Role;
 import quizz.model.User;
+import quizz.security.PlayerType;
 
 @ExtendWith(MockitoExtension.class)
 public class AuthenticationServiceImplTest {
@@ -52,7 +53,7 @@ public class AuthenticationServiceImplTest {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(unwrappedUser);
-        when(jwtUtil.createToken(user.get())).thenReturn("jwt-token");
+        when(jwtUtil.createToken(user.get(), ID, PlayerType.USER)).thenReturn("jwt-token");
 
         //when
         LoginDto actual = authenticationService.authenticate(loginRequestDto);

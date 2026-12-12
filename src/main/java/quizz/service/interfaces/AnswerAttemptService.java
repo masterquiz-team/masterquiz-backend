@@ -3,12 +3,13 @@ package quizz.service.interfaces;
 import java.util.List;
 import quizz.dto.answerattempt.AnswerAttemptDto;
 import quizz.dto.answerattempt.AnswerAttemptRequestDto;
+import quizz.security.PlayerIdentity;
 
 public interface AnswerAttemptService {
 
     AnswerAttemptDto createAnswerAttempt(
             AnswerAttemptRequestDto answerAttemptRequestDto,
-            String email);
+            PlayerIdentity identity);
 
-    List<AnswerAttemptDto> getAnswerAttemptsByQuizAttemptId(Long id, String email);
+    List<AnswerAttemptDto> getAnswerAttemptsByQuizAttemptId(Long id, PlayerIdentity identity);
 }

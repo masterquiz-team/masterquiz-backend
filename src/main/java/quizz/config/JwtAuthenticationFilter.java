@@ -15,7 +15,11 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
-import quizz.service.CustomUserDetailsService;
+import quizz.repository.GuestUserRepository;
+import quizz.repository.UserRepository;
+import quizz.security.PlayerIdentity;
+import quizz.security.PlayerPrincipal;
+import quizz.security.PlayerType;
 
 @Component
 @RequiredArgsConstructor
@@ -24,7 +28,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
 
-    private final CustomUserDetailsService customUserDetailsService;
+    private final UserRepository userRepository;
+    private final GuestUserRepository guestUserRepository;
 
     @Override
     protected void doFilterInternal(
@@ -35,14 +40,29 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (token != null
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
-                String email = jwtUtil.getUserName(token);
-                UserDetails userDetails =
-                        customUserDetailsService.loadUserByUsername(email);
+                String type = jwtUtil.getPlayerType(token);
+                Long id = jwtUtil.getPlayerId(token);
+
+                UserDetails userDetails;
+                PlayerType playerType;
+                if ("USER".equals(type)) {
+                    playerType = PlayerType.USER;
+                    userDetails = userRepository.findById(id)
+                            .orElseThrow(() -> new IllegalArgumentException("Player not found"));
+                } else if ("GUEST".equals(type)) {
+                    playerType = PlayerType.GUEST;
+                    userDetails = guestUserRepository.findById(id)
+                            .orElseThrow(() -> new IllegalArgumentException("Player not found"));
+                } else {
+                    throw new IllegalArgumentException("Unknown player type");
+                }
 
                 if (jwtUtil.isTokenValid(token, userDetails)) {
+                    PlayerIdentity identity = new PlayerIdentity(id, playerType);
+                    PlayerPrincipal principal = new PlayerPrincipal(identity, userDetails);
                     UsernamePasswordAuthenticationToken auth =
-                            new UsernamePasswordAuthenticationToken(userDetails, null,
-                                    userDetails.getAuthorities());
+                            new UsernamePasswordAuthenticationToken(
+                                    principal, null, principal.getAuthorities());
                     auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }

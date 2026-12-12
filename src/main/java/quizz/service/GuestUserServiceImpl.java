@@ -12,6 +12,7 @@ import quizz.model.Avatar;
 import quizz.model.GuestUser;
 import quizz.model.Role;
 import quizz.repository.GuestUserRepository;
+import quizz.security.PlayerType;
 import quizz.service.interfaces.GuestUserService;
 
 @RequiredArgsConstructor
@@ -39,7 +40,7 @@ public class GuestUserServiceImpl implements GuestUserService {
         GuestUser savedUser = userRepository.save(guestUser);
         GuestUserDto guestUserDto = guestUserMapper.toDto(savedUser);
 
-        String token = jwtUtil.createToken(savedUser);
+        String token = jwtUtil.createToken(savedUser, savedUser.getId(), PlayerType.GUEST);
 
         GuestLoginResponseDto guestLoginResponseDto = new GuestLoginResponseDto();
         guestLoginResponseDto.setGuestUserDto(guestUserDto);

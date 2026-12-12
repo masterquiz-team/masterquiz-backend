@@ -27,6 +27,8 @@ import quizz.model.GamesByCategoryResult;
 import quizz.model.User;
 import quizz.repository.GamesByCategoryResultRepository;
 import quizz.repository.UserRepository;
+import quizz.security.PlayerIdentity;
+import quizz.security.PlayerType;
 
 @ExtendWith(MockitoExtension.class)
 class LeaderboardServiceImplTest {
@@ -34,6 +36,8 @@ class LeaderboardServiceImplTest {
     private static final Long ID_1 = 1L;
     private static final Long ID_2 = 2L;
     private static final Long ID_3 = 3L;
+    private static final PlayerIdentity USER_IDENTITY =
+            new PlayerIdentity(ID_1, PlayerType.USER);
 
     @Mock
     private UserRepository userRepository;
@@ -58,13 +62,13 @@ class LeaderboardServiceImplTest {
 
         GamesByCategoryResult categoryResult = createCategoryResult(10L, 100);
 
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(watcher));
+        when(userRepository.findById(ID_1)).thenReturn(Optional.of(watcher));
         when(userRepository.findAllByScore()).thenReturn(List.of(watcher, otherUser));
         when(gamesByCategoryResultRepository.findAllByUserId(1L))
                 .thenReturn(List.of(categoryResult));
 
         // when
-        MyStatsDto actual = leaderboardService.showMyStats(null, EMAIL);
+        MyStatsDto actual = leaderboardService.showMyStats(null, USER_IDENTITY);
 
         // then
         Assertions.assertEquals("user1", actual.getNickname());
@@ -83,14 +87,14 @@ class LeaderboardServiceImplTest {
 
         GamesByCategoryResult categoryResult = createCategoryResult(20L, 250);
 
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(watcher));
+        when(userRepository.findById(ID_1)).thenReturn(Optional.of(watcher));
         when(userRepository.findAllByScore()).thenReturn(List.of(watcher, otherUser));
         when(userRepository.findById(ID_2)).thenReturn(Optional.of(otherUser));
         when(gamesByCategoryResultRepository.findAllByUserId(ID_2))
                 .thenReturn(List.of(categoryResult));
 
         // when
-        MyStatsDto actual = leaderboardService.showMyStats(ID_2, EMAIL);
+        MyStatsDto actual = leaderboardService.showMyStats(ID_2, USER_IDENTITY);
 
         // then
         Assertions.assertEquals("user2", actual.getNickname());
@@ -105,23 +109,23 @@ class LeaderboardServiceImplTest {
     void showMyStats_OtherUserDoesNotExist_ThrowsException() {
         // given
         User watcher = createUser(ID_1);
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(watcher));
+        when(userRepository.findById(ID_1)).thenReturn(Optional.of(watcher));
         when(userRepository.findAllByScore()).thenReturn(List.of(watcher));
         when(userRepository.findById(ID_2)).thenReturn(Optional.empty());
 
         // when & then
         Assertions.assertThrows(EntityNotFoundException.class,
-                () -> leaderboardService.showMyStats(ID_2, EMAIL));
+                () -> leaderboardService.showMyStats(ID_2, USER_IDENTITY));
     }
 
     @Test
     void showMyStats_WatcherDoesNotExist_ThrowsException() {
         // given
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+        when(userRepository.findById(ID_1)).thenReturn(Optional.empty());
 
         // when & then
         Assertions.assertThrows(EntityNotFoundException.class,
-                () -> leaderboardService.showMyStats(null, EMAIL));
+                () -> leaderboardService.showMyStats(null, USER_IDENTITY));
     }
 
     @Test
@@ -140,8 +144,6 @@ class LeaderboardServiceImplTest {
         TotalScoreStatsDto otherDto = new TotalScoreStatsDto();
         otherDto.setUserId(ID_2);
 
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(watcher));
-
         when(userRepository.findAllByScore(pageable)).thenReturn(users);
 
         when(totalScoreMapper.toDto(watcher)).thenReturn(watcherDto);
@@ -149,7 +151,8 @@ class LeaderboardServiceImplTest {
         when(totalScoreMapper.toDto(otherUser)).thenReturn(otherDto);
 
         // when
-        Page<TotalScoreStatsDto> actual = leaderboardService.showPageOfStats(EMAIL, pageable);
+        Page<TotalScoreStatsDto> actual =
+                leaderboardService.showPageOfStats(USER_IDENTITY, pageable);
 
         // then
         Assertions.assertEquals(2, actual.getContent().size());
@@ -162,7 +165,6 @@ class LeaderboardServiceImplTest {
     @Test
     void showPageOfStats_SecondPage_ReturnsCorrectRanks() {
         // given
-        User watcher = createUser(ID_1);
         User user2 = createUser(ID_2);
         User user3 = createUser(ID_3);
 
@@ -176,13 +178,13 @@ class LeaderboardServiceImplTest {
         TotalScoreStatsDto user4Dto = new TotalScoreStatsDto();
         user4Dto.setUserId(ID_3);
 
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(watcher));
         when(userRepository.findAllByScore(pageable)).thenReturn(users);
         when(totalScoreMapper.toDto(user2)).thenReturn(user3Dto);
         when(totalScoreMapper.toDto(user3)).thenReturn(user4Dto);
 
         // when
-        Page<TotalScoreStatsDto> actual = leaderboardService.showPageOfStats(EMAIL, pageable);
+        Page<TotalScoreStatsDto> actual =
+                leaderboardService.showPageOfStats(USER_IDENTITY, pageable);
 
         // then
         Assertions.assertEquals(3, actual.getContent().get(0).getRank());
@@ -194,8 +196,6 @@ class LeaderboardServiceImplTest {
     @Test
     void showStatsOfCategory_ReturnsPageWithCorrectRanksAndFlags() {
         // given
-        User watcher = createUser(ID_1);
-
         Pageable pageable = PageRequest.of(0, 2);
 
         GamesByCategoryResult result1 = createCategoryResult(10L, 200);
@@ -210,8 +210,6 @@ class LeaderboardServiceImplTest {
         TotalScoreByCategoryDto dto2 = new TotalScoreByCategoryDto();
         dto2.setUserId(ID_2);
 
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(watcher));
-
         when(gamesByCategoryResultRepository.findAllByCategoryId(10L, pageable))
                 .thenReturn(results);
         when(totalScoreByCategoryMapper.toDto(result1)).thenReturn(dto1);
@@ -219,7 +217,7 @@ class LeaderboardServiceImplTest {
 
         // when
         Page<TotalScoreByCategoryDto> actual = leaderboardService.showStatsOfCategory(
-                10L, EMAIL, pageable);
+                10L, USER_IDENTITY, pageable);
 
         // then
         Assertions.assertEquals(2, actual.getContent().size());
@@ -232,9 +230,6 @@ class LeaderboardServiceImplTest {
     @Test
     void showStatsOfCategory_SecondPage_ReturnsCorrectRank() {
         // given
-        User watcher = createUser(ID_1);
-        User otherUser = createUser(ID_2);
-
         Pageable pageable = PageRequest.of(1, 1);
 
         GamesByCategoryResult result = createCategoryResult(10L, 150);
@@ -243,14 +238,13 @@ class LeaderboardServiceImplTest {
         TotalScoreByCategoryDto dto = new TotalScoreByCategoryDto();
         dto.setUserId(2L);
 
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(watcher));
         when(gamesByCategoryResultRepository.findAllByCategoryId(10L, pageable))
                 .thenReturn(results);
         when(totalScoreByCategoryMapper.toDto(result)).thenReturn(dto);
 
         // when
         Page<TotalScoreByCategoryDto> actual =
-                leaderboardService.showStatsOfCategory(10L, EMAIL, pageable);
+                leaderboardService.showStatsOfCategory(10L, USER_IDENTITY, pageable);
 
         // then
         Assertions.assertEquals(1, actual.getContent().size());
