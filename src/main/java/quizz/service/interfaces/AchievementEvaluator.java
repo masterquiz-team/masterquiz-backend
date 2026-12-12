@@ -1,19 +1,21 @@
 package quizz.service.interfaces;
 
+import quizz.model.User;
+
 public interface AchievementEvaluator {
-    void checkFirstQuizAchievement(String email);
+    void checkFirstQuizAchievement(User user);
 
-    void checkPerfectScoreAchievement(String email, int score);
+    void checkPerfectScoreAchievement(User user, int score);
 
-    void checkFiveCategoriesAchievement(String email);
+    void checkFiveCategoriesAchievement(User user);
 
-    void checkEightOutOfTenAchievement(String email, int score);
+    void checkEightOutOfTenAchievement(User user, int score);
 
-    void checkFiveQuizzesOnHardLevelAchievement(String email);
+    void checkFiveQuizzesOnHardLevelAchievement(User user);
 
-    void checkFiftyQuizzesAchievement(String email);
+    void checkFiftyQuizzesAchievement(User user);
 
-    void checkPlayThreeDaysInARow(String email);
+    void checkPlayThreeDaysInARow(User user);
 
-    void checkAnswerFiveQuestionsCorrectlyInARow(String email);
+    void checkAnswerFiveQuestionsCorrectlyInARow(User user);
 }

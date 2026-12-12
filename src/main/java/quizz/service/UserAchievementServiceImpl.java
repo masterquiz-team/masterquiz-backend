@@ -14,27 +14,28 @@ import quizz.model.User;
 import quizz.model.UserAchievement;
 import quizz.repository.AchievementRepository;
 import quizz.repository.UserAchievementRepository;
-import quizz.repository.UserRepository;
+import quizz.security.PlayerIdentity;
+import quizz.security.PlayerType;
 import quizz.service.interfaces.UserAchievementService;
 
 @Service
 @RequiredArgsConstructor
 public class UserAchievementServiceImpl implements UserAchievementService {
     private final UserAchievementRepository userAchievementRepository;
-    private final UserRepository userRepository;
     private final AchievementRepository achievementRepository;
     private final UserAchievementMapper userAchievementMapper;
 
     @Override
     @Transactional(readOnly = true)
-    public UserAchievementDto getUserAchievement(Long achievementId, String username) {
+    public UserAchievementDto getUserAchievement(
+            Long achievementId,
+            PlayerIdentity identity) {
+        validateUserIdentity(identity);
         achievementExists(achievementId);
-        User user = userExists(username);
-        hasPermission(user);
 
         UserAchievement achievement = userAchievementRepository
-                .findByUserIdAndAchievementId(user.getId(), achievementId).orElseThrow(
-                        () -> new EntityNotFoundException(username
+                .findByUserIdAndAchievementId(identity.id(), achievementId).orElseThrow(
+                        () -> new EntityNotFoundException("Player with id: " + identity.id()
                                 + " doesn't have this achievement yet"));
 
         return userAchievementMapper.toDto(achievement);
@@ -42,20 +43,18 @@ public class UserAchievementServiceImpl implements UserAchievementService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<UserAchievementDto> getListOfUserAchievements(String username) {
-        User user = userExists(username);
-        hasPermission(user);
+    public List<UserAchievementDto> getListOfUserAchievements(PlayerIdentity identity) {
+        validateUserIdentity(identity);
 
-        return userAchievementRepository.findAllByUserId(user.getId()).stream()
+        return userAchievementRepository.findAllByUserId(identity.id()).stream()
                 .map(userAchievementMapper::toDto)
                 .toList();
     }
 
     @Override
     @Transactional
-    public void unlockAchievement(Long achievementId, String username) {
+    public void unlockAchievement(Long achievementId, User user) {
         Achievement achievement = achievementExists(achievementId);
-        User user = userExists(username);
 
         if (userAchievementRepository.findByUserIdAndAchievementId(user.getId(), achievementId)
                 .isPresent()) {
@@ -74,13 +73,8 @@ public class UserAchievementServiceImpl implements UserAchievementService {
                         + achievementId + " doesn't exist"));
     }
 
-    private User userExists(String username) {
-        return userRepository.findByEmail(username).orElseThrow(
-                () -> new EntityNotFoundException("User with: " + username + " doesn't exist"));
-    }
-
-    private void hasPermission(User user) {
-        if (user.getRoles().stream().noneMatch(role -> role.name().equals("USER"))) {
+    private void validateUserIdentity(PlayerIdentity identity) {
+        if (identity == null || identity.id() == null || identity.type() != PlayerType.USER) {
             throw new UnauthorizedAccessException("You have no access");
         }
     }

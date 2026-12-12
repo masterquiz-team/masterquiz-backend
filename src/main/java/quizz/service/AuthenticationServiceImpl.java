@@ -11,6 +11,7 @@ import quizz.dto.auth.LoginDto;
 import quizz.dto.auth.LoginRequestDto;
 import quizz.exception.LoginException;
 import quizz.model.User;
+import quizz.security.PlayerType;
 import quizz.service.interfaces.AuthenticationService;
 
 @Service
@@ -25,7 +26,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                     .authenticate(new UsernamePasswordAuthenticationToken(
                             loginRequestDto.email(), loginRequestDto.password()));
             User user = (User) authentication.getPrincipal();
-            String jwtToken = jwtUtil.createToken(user);
+            String jwtToken = jwtUtil.createToken(user, user.getId(), PlayerType.USER);
             return new LoginDto(jwtToken);
         } catch (AuthenticationException ex) {
             throw new LoginException("Invalid login or password");

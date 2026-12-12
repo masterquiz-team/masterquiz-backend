@@ -22,7 +22,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 @Table(name = "guest_users")
 @Getter
 @Setter
-public class GuestUser implements UserDetails {
+public class GuestUser implements UserDetails, PlayerStats {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

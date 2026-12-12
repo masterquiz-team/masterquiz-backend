@@ -16,7 +16,6 @@ import quizz.repository.AchievementRepository;
 import quizz.repository.AnswerAttemptRepository;
 import quizz.repository.GamesByCategoryResultRepository;
 import quizz.repository.QuizAttemptRepository;
-import quizz.repository.UserRepository;
 import quizz.service.interfaces.AchievementEvaluator;
 import quizz.service.interfaces.UserAchievementService;
 
@@ -25,96 +24,89 @@ import quizz.service.interfaces.UserAchievementService;
 public class AchievementEvaluatorImpl implements AchievementEvaluator {
     private final AchievementRepository achievementRepository;
     private final UserAchievementService userAchievementService;
-    private final UserRepository userRepository;
     private final GamesByCategoryResultRepository gamesByCategoryResultRepository;
     private final QuizAttemptRepository quizAttemptRepository;
     private final AnswerAttemptRepository answerAttemptRepository;
 
     @Override
     @Transactional
-    public void checkFirstQuizAchievement(String email) {
-        User user = findByEmail(email);
+    public void checkFirstQuizAchievement(User user) {
         if (user.getTotalGamesPlayed() == 1) {
             Achievement achievement = findByAchievementType(AchievementType.FIRST_STEPS);
-            userAchievementService.unlockAchievement(achievement.getId(), email);
+            userAchievementService.unlockAchievement(achievement.getId(), user);
         }
     }
 
     @Override
     @Transactional
-    public void checkPerfectScoreAchievement(String email, int score) {
+    public void checkPerfectScoreAchievement(User user, int score) {
         if (score == 10) {
             Achievement achievement = findByAchievementType(AchievementType.PERFECT_SCORE);
-            userAchievementService.unlockAchievement(achievement.getId(), email);
+            userAchievementService.unlockAchievement(achievement.getId(), user);
         }
     }
 
     @Override
     @Transactional
-    public void checkFiveCategoriesAchievement(String email) {
-        User user = findByEmail(email);
+    public void checkFiveCategoriesAchievement(User user) {
         Achievement achievement = findByAchievementType(AchievementType.CURIOUS_MIND);
 
         long sum = gamesByCategoryResultRepository
                 .countDistinctCategoriesByUserId(user.getId());
 
         if (sum >= 5) {
-            userAchievementService.unlockAchievement(achievement.getId(), email);
+            userAchievementService.unlockAchievement(achievement.getId(), user);
         }
     }
 
     @Override
     @Transactional
-    public void checkEightOutOfTenAchievement(String email, int score) {
+    public void checkEightOutOfTenAchievement(User user, int score) {
         if (score >= 8) {
             Achievement achievement = findByAchievementType(AchievementType.BRAIN_POWER);
-            userAchievementService.unlockAchievement(achievement.getId(), email);
+            userAchievementService.unlockAchievement(achievement.getId(), user);
         }
     }
 
     @Override
     @Transactional
-    public void checkFiveQuizzesOnHardLevelAchievement(String email) {
-        User user = findByEmail(email);
+    public void checkFiveQuizzesOnHardLevelAchievement(User user) {
         Achievement achievement = findByAchievementType(AchievementType.HARD_MODE_HERO);
         int sum = quizAttemptRepository
                 .countByUserIdAndQuizDifficultyAndStatus(
                         user.getId(), Difficulty.HARD, Status.FINISHED);
 
         if (sum >= 5) {
-            userAchievementService.unlockAchievement(achievement.getId(), email);
+            userAchievementService.unlockAchievement(achievement.getId(), user);
         }
     }
 
     @Override
     @Transactional
-    public void checkFiftyQuizzesAchievement(String email) {
-        User user = findByEmail(email);
+    public void checkFiftyQuizzesAchievement(User user) {
         Achievement achievement = findByAchievementType(AchievementType.QUIZ_VETERAN);
 
         int sum = quizAttemptRepository.countByUserIdAndStatus(
                 user.getId(), Status.FINISHED);
 
         if (sum >= 50) {
-            userAchievementService.unlockAchievement(achievement.getId(), email);
+            userAchievementService.unlockAchievement(achievement.getId(), user);
         }
     }
 
     @Override
     @Transactional
-    public void checkPlayThreeDaysInARow(String email) {
-        User user = findByEmail(email);
+    public void checkPlayThreeDaysInARow(User user) {
         Achievement achievement = findByAchievementType(AchievementType.ON_FIRE);
 
         if (user.getStreak() >= 3) {
-            userAchievementService.unlockAchievement(achievement.getId(), email);
+            userAchievementService.unlockAchievement(achievement.getId(), user);
         }
     }
 
     @Override
     @Transactional
-    public void checkAnswerFiveQuestionsCorrectlyInARow(String email) {
-        User user = findByEmail(email);
+    public void checkAnswerFiveQuestionsCorrectlyInARow(User user) {
 
         QuizAttempt lastQuiz = quizAttemptRepository
                 .findTopByUserIdAndStatusOrderByFinishedAtDesc(user.getId(), Status.FINISHED);
@@ -130,13 +122,8 @@ public class AchievementEvaluatorImpl implements AchievementEvaluator {
 
         if (last5.size() == 5 && last5.stream()
                 .allMatch(AnswerAttempt::isCorrectAnswer)) {
-            userAchievementService.unlockAchievement(achievement.getId(), email);
+            userAchievementService.unlockAchievement(achievement.getId(), user);
         }
-    }
-
-    private User findByEmail(String email) {
-        return userRepository.findByEmail(email).orElseThrow(
-                () -> new EntityNotFoundException("User with: " + email + " doesn't exist"));
     }
 
     private Achievement findByAchievementType(AchievementType achievementType) {

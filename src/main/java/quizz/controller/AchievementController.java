@@ -6,8 +6,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,35 +30,28 @@ public class AchievementController {
     @Operation(summary = "Create an achievement", description = "Create an achievement")
     @PreAuthorize("hasRole('ADMIN')")
     public AchievementDto createAchievement(
-            @RequestBody AchievementRequestDto achievementRequestDto,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        return achievementService.createAchievement(
-                achievementRequestDto, userDetails.getUsername());
+            @RequestBody AchievementRequestDto achievementRequestDto) {
+        return achievementService.createAchievement(achievementRequestDto);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get an achievement", description = "Get an achievement by id")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public AchievementDto getAchievement(
-            @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        return achievementService.getAchievementById(id, userDetails.getUsername());
+    public AchievementDto getAchievement(@PathVariable Long id) {
+        return achievementService.getAchievementById(id);
     }
 
     @GetMapping
     @Operation(summary = "Get list of achievements", description = "Get list of achievements")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public List<AchievementDto> getListOfAchievements(
-            @AuthenticationPrincipal UserDetails userDetails) {
-        return achievementService.getAllAchievements(userDetails.getUsername());
+    public List<AchievementDto> getListOfAchievements() {
+        return achievementService.getAllAchievements();
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete achievement", description = "Delete achievement by id")
     @PreAuthorize("hasRole('ADMIN')")
-    public void deleteAchievement(
-            @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        achievementService.deleteAchievementById(id, userDetails.getUsername());
+    public void deleteAchievementById(@PathVariable Long id) {
+        achievementService.deleteAchievementById(id);
     }
 }

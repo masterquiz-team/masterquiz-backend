@@ -6,12 +6,12 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import quizz.dto.userachievement.UserAchievementDto;
+import quizz.security.PlayerPrincipal;
 import quizz.service.interfaces.UserAchievementService;
 
 @RestController
@@ -26,8 +26,9 @@ public class UserAchievementController {
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public UserAchievementDto getUserAchievement(
             @PathVariable Long achievementId,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        return userAchievementService.getUserAchievement(achievementId, userDetails.getUsername());
+            @AuthenticationPrincipal PlayerPrincipal playerPrincipal) {
+        return userAchievementService.getUserAchievement(
+                achievementId, playerPrincipal.identity());
     }
 
     @GetMapping
@@ -35,7 +36,7 @@ public class UserAchievementController {
     @Operation(summary = "Get list of user achievements",
             description = "Get list of user achievements")
     public List<UserAchievementDto> getListOfUserAchievements(
-            @AuthenticationPrincipal UserDetails userDetails) {
-        return userAchievementService.getListOfUserAchievements(userDetails.getUsername());
+            @AuthenticationPrincipal PlayerPrincipal playerPrincipal) {
+        return userAchievementService.getListOfUserAchievements(playerPrincipal.identity());
     }
 }

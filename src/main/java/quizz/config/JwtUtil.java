@@ -10,6 +10,7 @@ import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
+import quizz.security.PlayerType;
 
 @Component
 public class JwtUtil {
@@ -23,9 +24,11 @@ public class JwtUtil {
         this.expiration = expiration;
     }
 
-    public String createToken(UserDetails userDetails) {
+    public String createToken(UserDetails userDetails, Long playerId, PlayerType playerType) {
         return Jwts.builder()
                 .subject(userDetails.getUsername())
+                .claim("playerId", playerId)
+                .claim("playerType", playerType)
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(key)
@@ -34,6 +37,14 @@ public class JwtUtil {
 
     public String getUserName(String token) {
         return getClaims(token).getSubject();
+    }
+
+    public String getPlayerType(String token) {
+        return getClaims(token).get("playerType", String.class);
+    }
+
+    public Long getPlayerId(String token) {
+        return getClaims(token).get("playerId", Long.class);
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {

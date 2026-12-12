@@ -3,6 +3,7 @@ package quizz.controller;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,6 +24,11 @@ import quizz.config.SecurityConfig;
 import quizz.dto.answerattempt.AnswerAttemptDto;
 import quizz.dto.answerattempt.AnswerAttemptRequestDto;
 import quizz.exception.EntityNotFoundException;
+import quizz.repository.GuestUserRepository;
+import quizz.repository.UserRepository;
+import quizz.security.PlayerIdentity;
+import quizz.security.PlayerPrincipal;
+import quizz.security.PlayerType;
 import quizz.service.CustomUserDetailsService;
 import quizz.service.interfaces.AnswerAttemptService;
 import tools.jackson.databind.ObjectMapper;
@@ -33,6 +39,8 @@ public class AnswerAttemptControllerTest {
     private static final Long ID = 1L;
     private static final Long INVALID_ID = 2L;
     private static final String USERNAME = "test@test.com";
+    private static final PlayerIdentity PLAYER_IDENTITY =
+            new PlayerIdentity(ID, PlayerType.USER);
 
     @Autowired
     protected MockMvc mockMvc;
@@ -49,8 +57,13 @@ public class AnswerAttemptControllerTest {
     @MockitoBean
     private CustomUserDetailsService customUserDetailsService;
 
+    @MockitoBean
+    private UserRepository userRepository;
+
+    @MockitoBean
+    private GuestUserRepository guestUserRepository;
+
     @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
     void createAnswerAttempt_ValidAnswerAttemptRequestDto_ReturnsStatusCreated() throws Exception {
         //given
         AnswerAttemptRequestDto answerAttemptRequestDto = new AnswerAttemptRequestDto();
@@ -58,13 +71,14 @@ public class AnswerAttemptControllerTest {
         answerAttemptRequestDto.setAnswerId(ID);
         AnswerAttemptDto expected = createAnswerAttemptDto();
 
-        when(answerAttemptService.createAnswerAttempt(answerAttemptRequestDto, USERNAME))
+        when(answerAttemptService.createAnswerAttempt(answerAttemptRequestDto, PLAYER_IDENTITY))
                 .thenReturn(expected);
 
         //when & then
         MvcResult result = mockMvc.perform(post("/quiz-attempts/answers/create")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(answerAttemptRequestDto)))
+                        .content(objectMapper.writeValueAsString(answerAttemptRequestDto))
+                        .with(user(createPlayerPrincipal())))
                 .andExpect(status().isCreated())
                 .andReturn();
         String json = result.getResponse().getContentAsString();
@@ -74,7 +88,6 @@ public class AnswerAttemptControllerTest {
     }
 
     @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
     void createAnswerAttempt_InvalidAnswerAttemptRequestDto_ReturnsStatusBadRequest()
             throws Exception {
         //given
@@ -83,7 +96,8 @@ public class AnswerAttemptControllerTest {
         //when & then
         mockMvc.perform(post("/quiz-attempts/answers/create")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(answerAttemptRequestDto)))
+                        .content(objectMapper.writeValueAsString(answerAttemptRequestDto))
+                        .with(user(createPlayerPrincipal())))
                 .andExpect(status().isBadRequest());
     }
 
@@ -105,33 +119,33 @@ public class AnswerAttemptControllerTest {
 
 
     @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
     void getListOfAnswerAttempts_ValidIDAndUsername_ReturnsOk() throws Exception {
         // given
         AnswerAttemptDto answerAttemptDto = createAnswerAttemptDto();
         List<AnswerAttemptDto> list = new ArrayList<>();
         list.add(answerAttemptDto);
 
-        when(answerAttemptService.getAnswerAttemptsByQuizAttemptId(ID, USERNAME))
+        when(answerAttemptService.getAnswerAttemptsByQuizAttemptId(ID, PLAYER_IDENTITY))
                 .thenReturn(list);
 
         // when & then
         mockMvc.perform(get("/quiz-attempts/answers/{quizAttemptId}", ID)
-                        .contentType(MediaType.APPLICATION_JSON))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .with(user(createPlayerPrincipal())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].quizAttemptId")
                         .value(answerAttemptDto.getQuizAttemptId()));
     }
 
     @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
     void getListOfAnswerAttempts_EmptyList_ReturnsOk() throws Exception {
         // given
-        when(answerAttemptService.getAnswerAttemptsByQuizAttemptId(ID, USERNAME))
+        when(answerAttemptService.getAnswerAttemptsByQuizAttemptId(ID, PLAYER_IDENTITY))
                 .thenReturn(List.of());
 
         // when & then
-        mockMvc.perform(get("/quiz-attempts/answers/{quizAttemptId}", ID))
+        mockMvc.perform(get("/quiz-attempts/answers/{quizAttemptId}", ID)
+                        .with(user(createPlayerPrincipal())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$.length()").value(0));
@@ -147,15 +161,15 @@ public class AnswerAttemptControllerTest {
     }
 
     @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
     void getListOfAnswerAttempts_InvalidId_ReturnsNotFound() throws Exception {
         //given
-        when(answerAttemptService.getAnswerAttemptsByQuizAttemptId(INVALID_ID, USERNAME))
+        when(answerAttemptService.getAnswerAttemptsByQuizAttemptId(INVALID_ID, PLAYER_IDENTITY))
                 .thenThrow(new EntityNotFoundException(""));
 
         //when & then
         mockMvc.perform(get("/quiz-attempts/answers/{quizAttemptId}", INVALID_ID)
-                .contentType(MediaType.APPLICATION_JSON))
+                .contentType(MediaType.APPLICATION_JSON)
+                .with(user(createPlayerPrincipal())))
                 .andExpect(status().isNotFound());
     }
 
@@ -169,5 +183,14 @@ public class AnswerAttemptControllerTest {
         answerAttemptDto.setQuizAttemptId(ID);
         answerAttemptDto.setQuestionId(ID);
         return answerAttemptDto;
+    }
+
+    private PlayerPrincipal createPlayerPrincipal() {
+        org.springframework.security.core.userdetails.UserDetails userDetails =
+                org.springframework.security.core.userdetails.User.withUsername(USERNAME)
+                        .password("password")
+                        .roles("USER")
+                        .build();
+        return new PlayerPrincipal(PLAYER_IDENTITY, userDetails);
     }
 }

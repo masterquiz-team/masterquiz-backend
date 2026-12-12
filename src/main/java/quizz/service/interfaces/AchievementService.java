@@ -5,11 +5,11 @@ import quizz.dto.achievement.AchievementDto;
 import quizz.dto.achievement.AchievementRequestDto;
 
 public interface AchievementService {
-    AchievementDto createAchievement(AchievementRequestDto requestDto, String username);
+    AchievementDto createAchievement(AchievementRequestDto requestDto);
 
-    AchievementDto getAchievementById(Long id, String username);
+    AchievementDto getAchievementById(Long id);
 
-    List<AchievementDto> getAllAchievements(String username);
+    List<AchievementDto> getAllAchievements();
 
-    void deleteAchievementById(Long id, String username);
+    void deleteAchievementById(Long id);
 }
