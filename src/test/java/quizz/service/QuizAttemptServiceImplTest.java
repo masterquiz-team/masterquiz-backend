@@ -1,7 +1,8 @@
 package quizz.service;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
@@ -13,12 +14,15 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import quizz.dto.quizattempt.QuizAttemptDto;
 import quizz.dto.quizattempt.QuizAttemptRandomRequestDto;
+import quizz.event.QuizFinishedEvent;
 import quizz.exception.EntityNotFoundException;
 import quizz.exception.InvalidQuizAttemptStateException;
 import quizz.exception.UnauthorizedAccessException;
@@ -46,7 +50,6 @@ import quizz.repository.QuizRepository;
 import quizz.repository.UserRepository;
 import quizz.security.PlayerIdentity;
 import quizz.security.PlayerType;
-import quizz.service.interfaces.AchievementEvaluator;
 
 @ExtendWith(MockitoExtension.class)
 public class QuizAttemptServiceImplTest {
@@ -71,7 +74,7 @@ public class QuizAttemptServiceImplTest {
     @Mock
     private GuestUserRepository guestUserRepository;
     @Mock
-    private AchievementEvaluator achievementEvaluator;
+    private ApplicationEventPublisher eventPublisher;
     @Mock
     private AnswerAttemptRepository answerAttemptRepository;
     @Spy
@@ -459,7 +462,6 @@ public class QuizAttemptServiceImplTest {
                 .thenReturn(CORRECT_ANSWERS);
         when(gamesByCategoryResultRepository.findByCategoryIdAndUserId(
                 category.getId(), user.get().getId())).thenReturn(result);
-        doNothing().when(achievementEvaluator).checkFirstQuizAchievement(user.get());
         when(quizAttemptMapper.toDto(quizAttempt.get())).thenReturn(expected);
 
         //when
@@ -472,6 +474,11 @@ public class QuizAttemptServiceImplTest {
         Assertions.assertEquals(1, user.get().getStreak());
         Assertions.assertEquals(1, user.get().getTotalGamesPlayed());
         Assertions.assertEquals(1, result.get().getGamesPlayed());
+        ArgumentCaptor<QuizFinishedEvent> eventCaptor =
+                ArgumentCaptor.forClass(QuizFinishedEvent.class);
+        verify(eventPublisher).publishEvent(eventCaptor.capture());
+        Assertions.assertEquals(user.get(), eventCaptor.getValue().user());
+        Assertions.assertEquals(CORRECT_ANSWERS, eventCaptor.getValue().correctAnswers());
     }
 
     @Test
@@ -501,6 +508,7 @@ public class QuizAttemptServiceImplTest {
         Assertions.assertEquals(Status.FINISHED, actual.getStatus());
         Assertions.assertEquals(1, guestUser.get().getTotalGamesPlayed());
         Assertions.assertEquals(2, result.get().getGamesPlayed());
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
 
     @Test

@@ -6,10 +6,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import quizz.dto.quizattempt.QuizAttemptDto;
 import quizz.dto.quizattempt.QuizAttemptRandomRequestDto;
+import quizz.event.QuizFinishedEvent;
 import quizz.exception.EntityNotFoundException;
 import quizz.exception.InvalidQuizAttemptStateException;
 import quizz.mapper.QuizAttemptMapper;
@@ -34,7 +36,6 @@ import quizz.repository.QuizRepository;
 import quizz.repository.UserRepository;
 import quizz.security.PlayerIdentity;
 import quizz.security.PlayerType;
-import quizz.service.interfaces.AchievementEvaluator;
 import quizz.service.interfaces.QuizAttemptService;
 
 @Service
@@ -48,7 +49,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
     private final QuestionRepository questionRepository;
     private final GamesByCategoryResultRepository gamesByCategoryResultRepository;
     private final GuestUserRepository guestUserRepository;
-    private final AchievementEvaluator achievementEvaluator;
+    private final ApplicationEventPublisher eventPublisher;
     private final AnswerAttemptRepository answerAttemptRepository;
     private final QuizAttemptOwnershipChecker quizAttemptOwnershipChecker;
 
@@ -211,17 +212,7 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
         quizAttempt.setStatus(Status.FINISHED);
 
         if (user.isPresent()) {
-            User finishedBy = user.get();
-            achievementEvaluator.checkFirstQuizAchievement(finishedBy);
-            achievementEvaluator.checkFiveCategoriesAchievement(finishedBy);
-            achievementEvaluator.checkFiveQuizzesOnHardLevelAchievement(finishedBy);
-            achievementEvaluator.checkFiftyQuizzesAchievement(finishedBy);
-            achievementEvaluator.checkPlayThreeDaysInARow(finishedBy);
-            achievementEvaluator.checkAnswerFiveQuestionsCorrectlyInARow(finishedBy);
-            achievementEvaluator.checkEightOutOfTenAchievement(
-                    finishedBy, correctAnswers);
-            achievementEvaluator.checkPerfectScoreAchievement(
-                    finishedBy, correctAnswers);
+            eventPublisher.publishEvent(new QuizFinishedEvent(user.get(), correctAnswers));
         }
 
         return quizAttemptMapper.toDto(quizAttempt);
