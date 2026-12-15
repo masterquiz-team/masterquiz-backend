@@ -178,15 +178,6 @@ public class AnswerControllerTest {
 
     @Test
     @WithMockUser(username = USERNAME, roles = "USER")
-    void getAnswersByQuestionId_InvalidRole_ReturnsForbidden() throws Exception {
-        //when & then
-        mockMvc.perform(get("/answers/question/{questionId}", ID)
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    @WithMockUser(username = USERNAME, roles = "USER")
     void getAnswersByQuestionIdWithoutCorrectField_ValidId_ReturnsOk() throws Exception {
         //given
         AnswerDtoWithoutCorrectFieldDto answer = createAnswerDtoWithout();

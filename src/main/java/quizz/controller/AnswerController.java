@@ -45,7 +45,7 @@ public class AnswerController {
     }
 
     @GetMapping("/question/{questionId}")
-    @PreAuthorize("hasAnyRole('USER', 'GUEST')")
+    @PreAuthorize("hasAnyRole('USER', 'GUEST', 'ADMIN')")
     @Operation(summary = "Get list of answers",
             description = "Endpoint to get list of answers by question id")
     List<AnswerDto> getAnswersByQuestionId(@PathVariable Long questionId) {
